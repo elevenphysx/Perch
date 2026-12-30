@@ -10,6 +10,11 @@ Your meme folder is about to get a lot bigger.
 
 **[Download Android APK](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Android.apk)** · **[Download Windows ZIP](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Windows.zip)** · [Release notes](https://github.com/elevenphysx/Perch/releases/latest)
 
+<p align="center">
+  <img src="docs/screenshots/android-download.png" width="25%" alt="Perch on Android with five files selected from two sample posts">
+  <img src="docs/screenshots/windows-download.png" width="73.24%" alt="The same five files selected in Perch on Windows">
+</p>
+
 Twitter often serves GIFs as MP4s. Perch turns them back into looping `.gif` files so you'll have the perfect reaction ready when you need it.
 
 On Android 10+ (arm64 or x86-64), open the APK to install. On Windows x64, extract the entire ZIP and open `App/Perch.exe`.
@@ -20,13 +25,11 @@ Paste one or more public X (Twitter) post links, separated by spaces or newlines
 
 Pick several attachments from one post or across multiple posts. On Android, check the ones you want and tap the download icon at the bottom. On Windows, check the rows you want, choose a format for each, and click **Download**. Each file is saved separately.
 
-<img src="docs/screenshots/windows-download.png" width="640" alt="Windows download window with two sample links and five files selected">
-
-[Saved](docs/screenshots/windows-saved.png) · [Preferences](docs/screenshots/windows-preferences.png)
-
 On Android, open **Saved** and tap **Select** or long-press a file. Pick one or more GIFs and tap the share icon at the bottom. Choose WeChat, QQ or another compatible app from the Android share menu. If the app accepts only one GIF at a time, share them individually. You can add a GIF to your stickers if the receiving app supports it.
 
 On Windows, **Saved** lets you open the containing folder or select files to delete. After confirmation, Perch moves the files to the Recycle Bin and removes their entries.
+
+[Saved](docs/screenshots/windows-saved.png) · [Preferences](docs/screenshots/windows-preferences.png)
 
 ## More than GIFs
 

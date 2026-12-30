@@ -10,6 +10,11 @@
 
 **[下载安卓版APK](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Android.apk)** · **[下载Windows便携版ZIP](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Windows.zip)** · [版本说明](https://github.com/elevenphysx/Perch/releases/latest)
 
+<p align="center">
+  <img src="docs/screenshots/android-download.png" width="25%" alt="安卓版从两条示例推文中选中了五个文件">
+  <img src="docs/screenshots/windows-download.png" width="73.24%" alt="Windows版选中了同样的五个文件">
+</p>
+
 推特上的 GIF 经常以 MP4 视频的形式播放。Perch 会把它们转回能循环播放的 `.gif` 文件。下次群里有人抛梗，你就能掏出那张恰到好处的表情包。
 
 Android 10及以上（arm64或x86-64）打开APK安装。Windows x64请先完整解压ZIP，再运行`App/Perch.exe`。
@@ -20,13 +25,11 @@ Android 10及以上（arm64或x86-64）打开APK安装。Windows x64请先完整
 
 同一条推文里的多个附件、不同推文里的图片和视频都能一起选。Android 上勾选后，点底部的下载图标。Windows 上直接勾选列表中的文件，逐个选择格式，再点 **Download**。每个文件都会单独保存。
 
-<img src="docs/screenshots/windows-download.png" width="640" alt="Windows 下载界面，已从两条示例链接中选中五个文件">
-
-[已保存](docs/screenshots/windows-saved.png) · [偏好设置](docs/screenshots/windows-preferences.png)
-
 在 Android 上，打开 **Saved**，点 **Select** 或长按文件，选中一张或多张动图，再点底部的分享图标，就能从系统分享菜单里选择微信、QQ 等兼容的应用。如果对方应用一次只接收一张，就逐张分享。能不能收藏为自己的表情包，取决于接收应用的版本和规则。
 
 Windows 版的 **Saved** 可以打开文件所在文件夹。勾选一项或多项并确认删除后，文件会移到回收站，成功移除的记录会从列表消失。
+
+[已保存](docs/screenshots/windows-saved.png) · [偏好设置](docs/screenshots/windows-preferences.png)
 
 ## 除了表情包
 

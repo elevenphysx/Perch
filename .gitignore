@@ -86,6 +86,7 @@ Verification/
 !Android/app/src/main/res/drawable-nodpi/perch.png
 !Android/app/src/main/res/mipmap-*/ic_launcher.png
 !Android/app/src/main/res/mipmap-*/ic_launcher_round.png
+!docs/screenshots/android-download.png
 !docs/screenshots/windows-download.png
 !docs/screenshots/windows-saved.png
 !docs/screenshots/windows-preferences.png
