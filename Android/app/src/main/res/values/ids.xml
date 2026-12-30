@@ -1,0 +1,11 @@
+<resources>
+    <item name="post_link" type="id" />
+    <item name="find_video" type="id" />
+    <item name="download_video" type="id" />
+    <item name="share_current" type="id" />
+    <item name="job_status" type="id" />
+    <item name="convert_tab" type="id" />
+    <item name="pick_media" type="id" />
+    <item name="convert_media" type="id" />
+    <item name="output_format" type="id" />
+</resources>
