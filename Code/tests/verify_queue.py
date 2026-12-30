@@ -66,6 +66,7 @@ public class Context {
     public final SharedPreferences prefs=new SharedPreferences();
     public static final int MODE_PRIVATE=0;
     public Context getApplicationContext(){return this;}
+    public String getPackageName(){return "app.perch.video";}
     public SharedPreferences getSharedPreferences(String s,int mode){return prefs;}
     public java.io.File getFilesDir(){return new java.io.File("private");}
     public java.io.File getCacheDir(){return new java.io.File("cache");}
@@ -87,6 +88,7 @@ public record Cursor(Object[] values) implements AutoCloseable{
 'android.provider.MediaStore': """
 public class MediaStore {
     public static class Downloads {
+        public static final String OWNER_PACKAGE_NAME="owner";
         public static final String DISPLAY_NAME="name",SIZE="size",MIME_TYPE="mime",IS_PENDING="pending",RELATIVE_PATH="path";
         public static final android.net.Uri EXTERNAL_CONTENT_URI=android.net.Uri.parse("content://media/external/downloads");
     }
@@ -106,6 +108,7 @@ public class ContentResolver {
         assert values.get("pending").equals(1) && values.get("path").equals("Download/Perch");
         Uri u=Uri.parse(base+"/"+(++serial));
         ContentValues row=new ContentValues();row.putAll(values);row.put("name","Actual "+serial+".gif");
+        row.put("owner","app.perch.video");
         rows.put(u,row);data.put(u,new ByteArrayOutputStream());return u;
     }
     public android.database.Cursor query(Uri u,String[] keys,String a,String[] b,String c){
@@ -115,7 +118,11 @@ public class ContentResolver {
         return new android.database.Cursor(Arrays.stream(keys).map(row::get).toArray());
     }
     public int delete(Uri u,String a,String[] b){
-        assert rows.get(u).get("pending").equals(1);
+        if(rows.get(u).get("pending").equals(0)){
+            assert rows.get(u).get("owner").equals("app.perch.video");
+            if (fault.equals("denied"))throw new SecurityException();
+            if (fault.equals("zero"))return 0;
+        }else assert rows.get(u).get("pending").equals(1);
         rows.remove(u);data.remove(u);return 1;
     }
     public String getType(Uri u){return fault.equals("mime")?"image/png":(String)rows.get(u).get("mime");}
@@ -235,12 +242,22 @@ class QueueTest {
             run(c,false);
             assert c.batch.error && c.batch.status.contains("#2") && c.batch.selection.equals(Set.of(1));
             String first=c.currentUri();
+            assert c.batch.selectedFiles().equals(List.of(first));
+            assert c.batch.checked(0) && c.batch.checked(1);
+            c.batch.check(0,false);
+            assert c.batch.selectedFiles().isEmpty() && c.batch.selection.equals(Set.of(1));
             assert !first.isEmpty() && c.history().getJSONObject(0).getString("name").equals("Actual 1.gif");
             PyObject.fail=-1;
             ctx.store.fault="unknown";
             run(c,false);
             assert PyObject.calls.equals(List.of(0,1,1)) && first.equals(c.currentUri()) && !c.batch.error;
             assert c.batch.selection.isEmpty() && c.batch.completed.size()==2 && c.history().length()==3;
+            String second=c.batch.completed.get(1);
+            assert c.batch.selectedFiles().equals(List.of(second)) && !second.equals(c.currentUri());
+            c.requestZip();
+            assert !c.busy;
+            c.batch.check(0,true);
+            assert c.batch.selectedFiles().equals(List.of(first,second)) && c.batch.selection.isEmpty();
             assert c.knownSizes().get(first)==Files.size(PyObject.sources[0]);
             for(int i=0;i<2;i++){
                 Uri u=Uri.parse(c.batch.completed.get(i));
@@ -259,6 +276,7 @@ class QueueTest {
             c.batch.videoIndex=1;
             c.setQuality(1);
             assert c.currentUri().isEmpty() && c.batch.completed.size()==1;
+            assert c.batch.selectedFiles().equals(List.of(first));
             c.setQuality(0);
             for(String fault:List.of("truncate","mime","update","cancel")){
                 ctx.store.fault=fault;
@@ -294,6 +312,7 @@ class QueueTest {
             PyObject.fail=1;
             run(c,false);
             assert c.batch.error && c.batch.selection.equals(Set.of(1)) && PyObject.localCalls==2;
+            assert c.batch.selectedFiles().equals(List.of(c.currentUri()));
             String localFirst=c.currentUri();
             assert ctx.store.getType(Uri.parse(localFirst)).equals("video/mp4");
             PyObject.fail=-1;
@@ -311,6 +330,34 @@ class QueueTest {
             assert Arrays.equals(ctx.store.data.get(a).toByteArray(),Files.readAllBytes(PyObject.sources[0]));
             assert Arrays.equals(ctx.store.data.get(b).toByteArray(),Files.readAllBytes(PyObject.sources[1]));
             assert new java.io.File("cache/downloads").list().length==0;
+            String other=c.batch.completed.get(1);
+            Uri otherUri=Uri.parse(other);
+            int before=c.history().length();
+            for(String fault:List.of("denied","zero")){
+                ctx.store.fault=fault;
+                c.deleteSaved(List.of(other));waitFor(c);
+                assert !c.deletionNotice.isEmpty() && ctx.store.rows.containsKey(otherUri);
+                assert c.history().length()==before;
+            }
+            ctx.store.fault="";
+            ctx.store.rows.get(otherUri).put("owner","other.app");
+            c.deleteSaved(List.of(other,first,first,"content://media/external/downloads"));
+            waitFor(c);
+            assert !ctx.store.rows.containsKey(a) && ctx.store.rows.containsKey(otherUri);
+            assert !downloads.completed.containsKey(0) && !downloads.checked(0);
+            assert ctx.store.rows.containsKey(b) && c.history().length()==before-1;
+            ctx.store.rows.get(otherUri).put("owner","app.perch.video");
+            ctx.store.rows.get(otherUri).put("path","Download/Elsewhere/");
+            c.deleteSaved(List.of(other));waitFor(c);
+            assert !c.deletionNotice.isEmpty() && ctx.store.rows.containsKey(otherUri);
+            ctx.store.rows.get(otherUri).put("path","Download/Perch/");
+            c.deleteSaved(List.of(other,localFirst));waitFor(c);
+            assert c.deletionNotice.isEmpty() && c.history().length()==before-3;
+            assert !ctx.store.rows.containsKey(otherUri) && !ctx.store.rows.containsKey(Uri.parse(localFirst));
+            assert !c.batch.completed.containsKey(1) && c.batch.selectedFiles().isEmpty();
+            assert ctx.store.rows.containsKey(b);
+            assert c.history().getJSONObject(c.history().length()-1).getString("name").equals("Legacy");
+            System.out.println("Saved deletion passed: denied, zero rows, foreign owner, moved, mixed, duplicate, batch, unrelated media and legacy history.");
             System.out.println("Host local queue: read-only URI selection, duplicate removal, mode isolation, per-file retry, cancelled publication, cleanup and unchanged sources passed with a recording Python adapter.");
             System.out.println("Host AppController passed serial order, failed-only retry, two distinct files, ZIP, current item, format change, unknown size, truncation, MIME mismatch, publish failure, cancellation, history fault, restart and pending cleanup.");
         } finally {c.worker.shutdownNow();}

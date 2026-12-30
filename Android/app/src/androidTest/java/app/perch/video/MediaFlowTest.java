@@ -134,8 +134,17 @@ public class MediaFlowTest {
             assertEquals(c.batch.status, 5, c.batch.videos.length());
             scenario.recreate();
             scenario.onActivity(a -> {
-                c.batch.selection.addAll(Arrays.asList(0,1,2,3,4));
-                a.changed();
+                assertEquals(Collections.singleton(0), c.batch.selection);
+                a.findViewById(R.id.select_all).performClick();
+                assertEquals(new TreeSet<>(Arrays.asList(0,1,2,3,4)), c.batch.selection);
+                a.findViewById(R.id.select_all).performClick();
+                assertTrue(c.batch.selection.isEmpty());
+                assertFalse(a.findViewById(R.id.download_video).isEnabled());
+                a.findViewById(R.id.select_all).performClick();
+                assertEquals(5, c.batch.selection.size());
+                assertTrue(a.findViewById(R.id.download_video) instanceof android.widget.ImageButton);
+                assertEquals("Download 5 files",a.findViewById(R.id.download_video).getContentDescription());
+                assertFalse(a.findViewById(R.id.share_current).isShown());
                 new AppFlowTest().screenshot(a, "Batch");
                 a.findViewById(R.id.download_video).performClick();
                 c.cancel();
@@ -146,6 +155,12 @@ public class MediaFlowTest {
             waitIdle();
             assertEquals(c.batch.status, 4, c.batch.completed.size());
             assertEquals(Collections.singleton(1), c.batch.selection);
+            scenario.onActivity(a -> {
+                assertTrue(a.findViewById(R.id.download_video).isShown());
+                assertEquals("Download 1 file",a.findViewById(R.id.download_video).getContentDescription());
+                assertTrue(a.findViewById(R.id.share_current).isShown());
+                assertEquals("Share 4 files",a.findViewById(R.id.share_current).getContentDescription());
+            });
             String first = c.batch.completed.get(0);
             copy("Variable.mp4", retry);
             scenario.onActivity(a -> a.findViewById(R.id.download_video).performClick());
@@ -165,6 +180,14 @@ public class MediaFlowTest {
             assertEquals(c.batch.status, "application/zip", context.getContentResolver().getType(Uri.parse(c.batch.lastUri)));
             scenario.onActivity(a -> {
                 assertEquals(first, c.currentUri());
+                assertFalse(a.findViewById(R.id.delete_selected).isShown());
+                assertEquals("5 selected", ((android.widget.TextView)a.findViewById(R.id.selection_count)).getText().toString());
+                a.findViewById(R.id.select_all).performClick();
+                assertFalse(a.findViewById(R.id.share_current).isShown());
+                c.batch.check(0,true);
+                a.changed();
+                assertEquals("Share 1 file",a.findViewById(R.id.share_current).getContentDescription());
+                assertEquals(Collections.singletonList(first),c.batch.selectedFiles());
                 assertTrue(a.findViewById(R.id.share_current).isShown());
                 assertTrue(a.findViewById(R.id.share_current).performClick());
             });
@@ -177,7 +200,15 @@ public class MediaFlowTest {
             assertEquals(first, c.batch.lastUri);
             assertEquals(c.batch.status, "image/gif", context.getContentResolver().getType(Uri.parse(c.batch.lastUri)));
             ArrayList<String> files = new ArrayList<>(new ArrayList<>(c.batch.completed.values()).subList(0,2));
-            scenario.onActivity(a -> a.shareFiles(files));
+            scenario.onActivity(a -> {
+                c.batch.check(2,false);
+                c.batch.check(1,true);
+                a.changed();
+                assertEquals(files,c.batch.selectedFiles());
+                assertFalse(a.findViewById(R.id.delete_selected).isShown());
+                assertEquals("2 selected", ((android.widget.TextView)a.findViewById(R.id.selection_count)).getText().toString());
+                assertTrue(a.findViewById(R.id.share_current).performClick());
+            });
             chooseProbe();
         } finally { py.getModule("fixture").callAttr("stop"); }
     }

@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -85,16 +85,17 @@ class AppTests(unittest.TestCase):
     def test_parse_select_download_and_persist_history(self):
         self.parse()
         self.assertEqual(self.window.content.currentIndex(), 1)
-        self.assertEqual(self.window.video_selector.count(), 2)
-        self.window.video_selector.setCurrentIndex(1)
-        self.assertIn("Test video 1", self.window.video_title.text())
+        self.assertEqual(len(self.window.checks), 2)
+        self.window.checks[0].click()
+        self.window.checks[1].click()
+        self.assertIn("Test video 1", self.window.checks[1].accessibleName())
         QTest.mouseClick(self.window.download_button, Qt.MouseButton.LeftButton)
         self.assertFalse(self.window.parse_button.isEnabled())
         self.wait_job()
         self.assertTrue(Path(self.window.last_file).exists())
         self.assertEqual(len(self.window.history), 1)
         self.assertIn("Test video 1", self.settings.value("history"))
-        self.assertFalse(self.window.complete_row.isHidden())
+        self.assertFalse(self.window.open_file_button.isHidden())
 
     def test_cancel_then_retry(self):
         self.window.url_input.setText("https://x.com/test/status/123")
@@ -118,21 +119,23 @@ class AppTests(unittest.TestCase):
             window.parse_button.click()
             self.wait_job()
             self.assertEqual(window.failed_links, ["https://x.com/i/status/2"])
-            window.video_selector.setCurrentIndex(1)
+            window.checks[0].click()
+            window.checks[1].click()
             window.download_button.click()
             self.wait_job()
             saved = window.completed[1]
             window.parse_button.click()
             self.wait_job()
             self.assertEqual(window.completed, {1: saved})
-            self.assertEqual(window.video_selector.currentIndex(), 1)
+            self.assertEqual(window.row_meta[1].text(), "Saved")
+            self.assertFalse(window.checks[1].isEnabled())
             self.assertEqual(window.last_file, saved)
         window.parse_button.click()
         self.wait_job()
         self.assertEqual(window.failed_links, [])
         self.assertEqual(len(window.videos), 2)
         self.assertEqual(window.completed, {1: saved})
-        window.quality.setCurrentIndex(1)
+        window.qualities[1].setCurrentIndex(1)
         self.assertFalse(window.last_file)
         self.assertFalse(window.completed)
         self.assertTrue(Path(saved).exists())
@@ -141,7 +144,8 @@ class AppTests(unittest.TestCase):
     def test_cancel_between_items_then_resume_remaining(self):
         self.parse()
         window = self.window
-        window.chosen = {0, 1}
+        window.select_all.click()
+        self.assertEqual(window.chosen, {0, 1})
         calls = []
         def download(engine, item, choice, folder, progress):
             index = item["info"]["id"]
@@ -165,6 +169,82 @@ class AppTests(unittest.TestCase):
         self.assertEqual(window.last_file, first)
         self.assertEqual(len(window.history), 2)
         self.assertFalse(window.chosen)
+
+    def test_inline_selection_and_format(self):
+        self.parse()
+        window = self.window
+        self.assertEqual(window.chosen, {0})
+        window.select_all.click()
+        self.assertEqual(window.chosen, {0, 1})
+        window.select_all.click()
+        self.assertFalse(window.chosen)
+        self.assertFalse(window.download_button.isEnabled())
+        window.qualities[1].setCurrentIndex(1)
+        self.assertEqual(window.chosen, {1})
+        self.assertEqual(window.videos[0]["choice"], "mp4")
+        self.assertEqual(window.videos[1]["choice"], "standard")
+
+    def saved_fixture(self):
+        paths = [Path(self.temp.name) / name for name in ("first.gif", "second.gif")]
+        for i, path in enumerate(paths):
+            path.write_bytes(b"sample")
+            self.window.record_file((i, str(path), path.stem))
+        self.window.nav_buttons[1].click()
+        return paths
+
+    def test_saved_actions_cancel_delete_and_partial_failure(self):
+        w = self.window
+        paths = self.saved_fixture()
+        w.saved_checks[0].click()
+        self.assertTrue(w.saved_open.isVisible())
+        with patch.object(w, "open_path") as opened:
+            w.saved_open.click()
+            opened.assert_called_once_with(str(paths[1]))
+            w.saved_all.click()
+            self.assertFalse(w.saved_open.isVisible())
+            w.saved_location.click()
+            opened.assert_called_with(self.temp.name)
+        QTimer.singleShot(30, lambda: self.app.activeModalWidget().reject())
+        w.saved_delete.click()
+        self.assertEqual(len(w.history), 2)
+        self.assertTrue(all(path.exists() for path in paths))
+
+        def accept():
+            dialog = self.app.activeModalWidget()
+            next(btn for btn in dialog.buttons() if btn.text() == "Delete").click()
+
+        QTimer.singleShot(30, accept)
+        with patch.object(perch, "recycle", side_effect=[True, False]) as trash, \
+                patch.object(perch.QMessageBox, "warning") as warning:
+            w.saved_delete.click()
+            self.assertEqual(trash.call_count, 2)
+            warning.assert_called_once()
+        self.assertEqual([x["path"] for x in w.history], [str(paths[0])])
+        self.assertEqual(w.completed, {0: str(paths[0])})
+        self.assertEqual(len(perch.MainWindow(self.settings).history), 1)
+
+    def test_replaced_file_is_not_deleted(self):
+        w = self.window
+        paths = self.saved_fixture()
+        paths[1].rename(paths[1].with_suffix(".old"))
+        paths[1].write_bytes(b"change")
+        w.saved_checks[0].click()
+        with patch.object(perch, "recycle") as trash, patch.object(perch.QMessageBox, "warning") as warning:
+            w.saved_delete.click()
+            warning.assert_called_once()
+            trash.assert_not_called()
+        self.assertEqual(paths[1].read_bytes(), b"change")
+        self.assertEqual(len(w.history), 2)
+
+    def test_connection_collapses_without_losing_settings(self):
+        self.window.nav_buttons[2].click()
+        self.assertFalse(self.window.proxy_input.isVisible())
+        self.window.connection.click()
+        self.assertTrue(self.window.proxy_input.isVisible())
+        self.window.proxy_input.setText("http://127.0.0.1:7890")
+        self.window.connection.click()
+        self.window.save_preferences_button.click()
+        self.assertEqual(self.settings.value("proxy"), "http://127.0.0.1:7890")
 
     def test_close_waits_for_worker_and_then_closes(self):
         self.window.url_input.setText("https://x.com/test/status/123")

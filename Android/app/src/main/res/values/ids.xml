@@ -1,11 +1,17 @@
 <resources>
     <item name="post_link" type="id" />
+    <item name="paste_links" type="id" />
     <item name="find_video" type="id" />
     <item name="download_video" type="id" />
     <item name="share_current" type="id" />
+    <item name="delete_selected" type="id" />
+    <item name="selection_count" type="id" />
+    <item name="saved_tab" type="id" />
     <item name="job_status" type="id" />
     <item name="convert_tab" type="id" />
     <item name="pick_media" type="id" />
     <item name="convert_media" type="id" />
     <item name="output_format" type="id" />
+    <item name="select_all" type="id" />
+    <item name="media_list" type="id" />
 </resources>

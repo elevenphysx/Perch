@@ -70,8 +70,8 @@ def create_icon():
         offset += len(data)
     output = folder / "Perch App Icon.ico"
     output.write_bytes(header + b"".join(entries) + b"".join(images))
-    preview = folder.parent.parent / "Preview"
-    preview.mkdir(exist_ok=True)
+    preview = folder.parent.parent / "Build" / "Preview"
+    preview.mkdir(parents=True, exist_ok=True)
     if not raster.save(str(preview / "Perch Icon.png"), "PNG"):
         raise RuntimeError("Could not save the icon preview")
     print(f"Created {output.name} with {len(sizes)} resolutions.")

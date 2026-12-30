@@ -49,6 +49,8 @@ public class AppFlowTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(activity -> {
                 EditText input = activity.findViewById(R.id.post_link); input.setText("");
+                assertTrue(activity.findViewById(R.id.paste_links) instanceof android.widget.ImageButton);
+                assertFalse(activity.findViewById(R.id.download_video).isShown());
                 assertEquals(View.GONE, activity.findViewById(R.id.job_status).getVisibility());
             });
             SystemClock.sleep(500);

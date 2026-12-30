@@ -1,5 +1,4 @@
 """Run the shipping Qt window against synthetic posts and real HTTP media."""
-import os
 from copy import deepcopy
 import zipfile
 import sys
@@ -9,8 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QFont
 from PySide6.QtTest import QTest
 from app import MainWindow, STYLE
@@ -45,13 +44,6 @@ def wait():
     assert window.job is None, window.status.text()
     QTest.qWait(80)
 
-def check_all():
-    dialog = app.activeModalWidget()
-    for box in dialog.findChildren(QCheckBox):
-        box.setChecked(True)
-    dialog.grab().save(str(out / "Windows Picker.png"))
-    dialog.accept()
-
 variable = deepcopy(case.items[0])
 variable["info"].update(id="14", duration=4.55)
 fmt = variable["formats"][0]
@@ -62,8 +54,7 @@ with patch.object(Engine, 'parse', side_effect=[case.items[:2],case.items[2:]+[v
     window.parse_button.click()
     wait()
     assert len(window.videos)==5, window.status.text()
-    QTimer.singleShot(100, check_all)
-    window.batch.click()
+    window.select_all.click()
     assert len(window.chosen)==5
     capture("Batch")
     fmt = case.items[1]["formats"][0]
@@ -86,10 +77,12 @@ with patch.object(Engine, 'parse', side_effect=[case.items[:2],case.items[2:]+[v
     assert media.inspect_gif(ordered[4]) == (68,455,0)
     for index, expected in enumerate(["Motion.mp4","Still.png","Original.gif"],1):
         assert ordered[index].read_bytes() == (FIXTURES/expected).read_bytes()
-    window.video_selector.setCurrentIndex(4)
-    assert window.last_file == str(ordered[4])
-    window.video_selector.setCurrentIndex(0)
-    assert window.last_file == str(ordered[0])
+    with patch.object(window, "open_path") as opened:
+        window.thumbnails[4].click()
+        opened.assert_called_once_with(str(ordered[4]))
+        window.thumbnails[0].click()
+        opened.assert_called_with(str(ordered[0]))
+    assert not window.open_file_button.isVisible()
     capture("Saved")
     window.zip_button.click()
     wait()

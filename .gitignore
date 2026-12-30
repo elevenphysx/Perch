@@ -10,11 +10,10 @@ __pycache__/
 *.iml
 *.spec
 /App/
+build/
 /Build/
 /Release/
 /Preview/
-/Android/build/
-/Android/app/build/
 /Android/Build Tools/
 /Android/Test Output/
 *.apk
@@ -87,3 +86,44 @@ Verification/
 !Android/app/src/main/res/drawable-nodpi/perch.png
 !Android/app/src/main/res/mipmap-*/ic_launcher.png
 !Android/app/src/main/res/mipmap-*/ic_launcher_round.png
+!docs/screenshots/windows-download.png
+!docs/screenshots/windows-saved.png
+!docs/screenshots/windows-preferences.png
+
+# Local media exports and diagnostic captures
+*.class
+*.whl
+*.aab.*
+*.apk.*
+*.logcat
+*.xml.bak
+*.hprof
+*.avif
+*.mkv
+*.mov
+*.m4v
+*.heic
+*.webm
+*.mp3
+*.wav
+*.7z
+*.rar
+*.csv
+*.session
+*credentials*.json
+*secrets*.json
+*token*.json
+google-services.json
+parsed.json
+history.json
+settings.json
+preferences.json
+*.jsonl
+*.pcap
+*.pcapng
+*.dump
+*.prof
+*.ini
+*.dmp
+*.trace
+*.jfr

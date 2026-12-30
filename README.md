@@ -1,81 +1,62 @@
-<img src="Code/Assets/Perch%20App%20Icon.png" alt="Perch bird" width="76">
+<img src="Code/Assets/Perch%20App%20Icon.png" alt="Perch" width="76">
 
 # Perch
 
-Save videos, animated GIFs and images from public X (Twitter) posts on **Android** and **Windows**. Android also converts files locally, without an account or a conversion server.
+English · [简体中文](README.zh-CN.md)
 
-[Build from source](#build-from-source) · [Tests](#tests) · [Privacy](#privacy) · [License](#license)
+**Download Twitter GIFs as actual GIFs.**
 
-## Using Perch
+Your meme folder is about to get a lot bigger.
 
-1. Paste one or more post links and choose **Find media**. On Android you can also share a post link to Perch.
-2. Pick a quality or output format for each item. Use **Select** to queue several items.
-3. Choose **Download**. Each result is saved separately. ZIP export is optional. Retry skips completed files.
-4. Open **Saved** to find the results. On Android, share individual files or a selection through the system chooser.
+Twitter often serves GIFs as MP4s. Perch turns them back into looping `.gif` files so you'll have the perfect reaction ready when you need it.
 
-Public links are tried without signing in. X can restrict access or change how posts are served. Perch excludes private posts and protected streams. Only save media you have permission to use.
+Available for [Android 10+](docs/build.md#android) (arm64 or x86-64) and [Windows x64](docs/build.md#windows).
 
-### Android conversions
+## Save a few at once
 
-Open **Convert**, choose local files and select an output for each. Perch keeps the originals and writes results to `Download/Perch`.
+Paste one or more public X (Twitter) post links, separated by spaces or newlines, and choose **Find media**. You can also share a link to Perch from Android.
 
-| Input | Output | Details |
-| --- | --- | --- |
-| MP4 | Animated GIF | Up to 30 seconds, silent, 320 to 640 px |
-| Animated GIF | H.264 MP4 | One play, up to two minutes, white background for transparency |
-| Compatible MP4 | Compressed MP4 | Up to two minutes, 480 or 720 px long edge |
-| Still JPEG, PNG or WebP | Either of the other two formats | Original size or 1600 px long edge. JPEG is lossy and replaces transparency with white. |
+Pick several attachments from one post or across multiple posts. On Android, check the ones you want and tap the download icon at the bottom. On Windows, check the rows you want, choose a format for each, and click **Download**. Each file is saved separately.
 
-MP4 output depends on the device's available codecs. Windows supports GIF export from downloads. The local file picker and conversion tab are Android features.
+<img src="docs/screenshots/windows-download.png" width="640" alt="Windows download window with two sample links and five files selected">
 
-## Build from source
+[Saved](docs/screenshots/windows-saved.png) · [Preferences](docs/screenshots/windows-preferences.png)
 
-The following commands use PowerShell on Windows x64. Start in the repository root with Python 3.12.
+On Android, open **Saved** and tap **Select** or long-press a file. Pick one or more GIFs and tap the share icon at the bottom. Choose WeChat, QQ or another compatible app from the Android share menu. If the app accepts only one GIF at a time, share them individually. You can add a GIF to your stickers if the receiving app supports it.
 
-```powershell
-py -3.12 -m venv .venv
-```
+On Windows, **Saved** lets you open the containing folder or select files to delete. After confirmation, Perch moves the files to the Recycle Bin and removes their entries.
 
-### Windows
+## More than GIFs
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r Code\requirements.txt
-.\.venv\Scripts\python.exe Code\app.py
-```
+You can also download images and videos, choose the video quality and find recent downloads in **Saved**. Cancel a batch at any time. Retry failed links with **Retry links**, or resume the remaining downloads. ZIP export is optional.
 
-For a portable build, close the app and run `& .\scripts\build-windows.ps1`. The script runs the tests and produces `Release/Perch Windows.zip`. Extract the entire ZIP and run `App/Perch.exe`. Keep the `Tools` folder next to the executable.
+## Convert on your phone
 
-### Android
+Got a video that would make a great reaction GIF? Open **Convert** on Android and choose one or more files. You can also turn a GIF into an MP4, convert still images or compress a video that's too big to send.
 
-Install JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Make sure `java` and `keytool` are on your PATH. The build uses the Python environment created above.
+Conversion works offline. Your originals stay untouched and the new files go to `Download/Perch`.
 
-```powershell
-& .\scripts\build-android.ps1
-```
+<details>
+<summary>Supported formats</summary>
 
-Pass `-Sdk` to specify a different SDK location. The build supports Android 10 and newer on arm64-v8a and x86_64. It produces `Release/Perch Android.apk` and a SHA-256 checksum.
+MP4 clips up to 30 seconds can become silent GIFs at 320, 480 or 640 px. Animated GIFs can become H.264 MP4s with one play and a white background for transparency. MP4 compression offers a 480 or 720 px long edge. Both MP4 output modes support up to two minutes and depend on device codecs.
 
-The first build generates a **new local signing key** in `Android/Signing`. Keep that folder private and backed up. A different signing key cannot update another installation in place.
+Convert still JPG, PNG and WebP images at their original size or with a 1600 px long edge. JPEG is lossy and replaces transparency with white.
 
-## Tests
-
-Install the Windows dependencies above. The default suite uses temporary folders, synthetic media and a local HTTP server.
-
-```powershell
-$env:QT_QPA_PLATFORM = 'offscreen'
-.\.venv\Scripts\python.exe -B -m unittest discover -s Code\tests -t Code -v
-```
-
-[Contributing](CONTRIBUTING.md) covers the Android host checks, optional integration tests and code layout.
+</details>
 
 ## Privacy
 
-Downloads contact X and its media hosts. Local conversion does not upload files. The optional proxy and Cookies settings start empty. A cookie file can grant access to an account. Windows remembers its path. Android stores a private copy until you clear it in Preferences.
+You don't need a Perch account. Downloads contact X and its media hosts. Local conversion keeps your files on your device. Public links are tried without signing in, though X can limit access. Only save media you have permission to use.
 
-Keep real post links, cookies, signing keys, screenshots of personal data and download history out of issues and pull requests. See [security reporting](SECURITY.md).
+Proxy and cookie settings are optional and empty by default. A cookie file can grant access to your account. Windows remembers its path. Android keeps a private copy until you clear it in **Connection**. Keep cookies, personal links and download history out of public issues. See [security reporting](SECURITY.md).
+
+## Build from source
+
+[Windows](docs/build.md#windows) · [Android](docs/build.md#android) · [Offline tests](docs/build.md#tests) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
-Perch is **source-available for noncommercial use**. You may modify it privately and share original or modified versions free of charge with attribution and the same license. Commercial use requires separate permission.
+Perch is **source-available for noncommercial use**. You can modify it privately and share your version for free with attribution and the same license terms. Identify your changes when redistributing. Commercial use requires separate permission.
 
-Read the [Perch Noncommercial Share-Alike License](LICENSE) and [third-party notices](THIRD_PARTY.md). If you share an Android build, include the accompanying license and notices from `Release`.
+See the [license](LICENSE) and [third-party notices](THIRD_PARTY.md). Include both when sharing a build.

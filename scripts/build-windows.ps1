@@ -25,7 +25,7 @@ $originalPath = $env:PATH
 $basePython = & $pythonPath -c 'import sys; print(sys.base_prefix)'
 try {
     $env:PATH = "$(Split-Path $pythonPath);$basePython;$env:SystemRoot\System32;$env:SystemRoot"
-    & $pythonPath -m PyInstaller --noconfirm --clean --onefile --windowed --name Perch --icon $iconPath --version-file $versionPath --add-data "$iconPath;Assets" --distpath App --workpath Build --specpath Code --collect-submodules yt_dlp 'Code\app.py'
+    & $pythonPath -m PyInstaller --noconfirm --clean --onefile --windowed --name Perch --icon $iconPath --version-file $versionPath --add-data "$iconPath;Assets" --distpath App --workpath Build --specpath Build --collect-submodules yt_dlp 'Code\app.py'
     if ($LASTEXITCODE -ne 0) { throw 'App packaging failed. Review the output above; close Perch if the executable is locked.' }
 } finally {
     $env:PATH = $originalPath

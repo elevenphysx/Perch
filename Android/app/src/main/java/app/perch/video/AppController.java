@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Owns jobs independently of an Activity, including rotation and app switching. */
 public final class AppController {
+    static final String OUTPUT_FOLDER = Environment.DIRECTORY_DOWNLOADS + "/Perch";
     public interface Listener { void changed(); }
     public interface Completion { void done(); }
     public final Context context;
@@ -38,6 +39,8 @@ public final class AppController {
     private PyObject bridge;
     public String link = "";
     public boolean busy, downloading;
+    boolean deleting;
+    String deletionNotice = "";
     public int progress = -1;
     private long lastProgress;
     private DownloadService service;
@@ -48,6 +51,23 @@ public final class AppController {
         boolean error;
         final java.util.TreeSet<Integer> selection = new java.util.TreeSet<>();
         final java.util.TreeMap<Integer, String> completed = new java.util.TreeMap<>();
+        // Completed rows are selected for sharing, never for another download.
+        final java.util.TreeSet<Integer> selectedOutputs = new java.util.TreeSet<>();
+        boolean checked(int index) {
+            return completed.containsKey(index) ? selectedOutputs.contains(index) : selection.contains(index);
+        }
+        void check(int index, boolean value) {
+            java.util.Set<Integer> target = completed.containsKey(index) ? selectedOutputs : selection;
+            if (value) target.add(index); else target.remove(index);
+        }
+        ArrayList<String> selectedFiles() {
+            ArrayList<String> files = new ArrayList<>();
+            for (int i : selectedOutputs) {
+                String uri = completed.get(i);
+                if (uri != null) files.add(uri);
+            }
+            return files;
+        }
         final java.util.Map<Integer, Integer> qualities = new java.util.HashMap<>();
         final java.util.Map<String, Long> savedSizes = new java.util.concurrent.ConcurrentHashMap<>();
     }
@@ -127,7 +147,7 @@ public final class AppController {
         preferences.edit().putString("link", input).apply();
         boolean retry = !batch.retryLinks.isEmpty();
         if (!retry) resetResults();
-        begin("Finding video…", false);
+        begin("Finding media…", false);
         worker.execute(() -> {
             try {
                 JSONObject result = new JSONObject(bridge().callAttr("parse", retry ? batch.retryLinks : input,
@@ -138,6 +158,11 @@ public final class AppController {
                         for (int i = 0; i < batch.videos.length(); i++) merged.put(batch.videos.opt(i));
                         JSONArray added = result.optJSONArray("videos");
                         for (int i = 0; i < added.length(); i++) merged.put(added.opt(i));
+                        if (added.length() > 0 && batch.selection.isEmpty()) {
+                            batch.videoIndex = batch.videos.length();
+                            batch.qualityIndex = 0;
+                            batch.selection.add(batch.videoIndex);
+                        }
                         batch.videos = merged;
                         batch.retryLinks = result.optString("retry");
                     }
@@ -169,17 +194,21 @@ public final class AppController {
         batch.qualityIndex = index;
         batch.qualities.put(batch.videoIndex, index);
         batch.completed.remove(batch.videoIndex);
+        batch.selectedOutputs.remove(batch.videoIndex);
         batch.lastUri = "";
         batch.status = "";
         batch.error = false;
         changed();
     }
     private void start(boolean zip) {
-        if (busy || batch.videos.length() == 0 || (zip && batch.completed.size() < 2)) return;
+        if (busy || batch.videos.length() == 0 || (zip && batch.selectedOutputs.size() < 2)) return;
         zipRequested = zip;
         if (!zip) {
             if (batch.selection.isEmpty()) batch.selection.add(batch.videoIndex);
-            for (int index : batch.selection) batch.completed.remove(index);
+            for (int index : batch.selection) {
+                batch.completed.remove(index);
+                batch.selectedOutputs.remove(index);
+            }
         }
         batch.lastUri = "";
         begin(zip ? "Creating ZIP…" : isLocal() ? "Converting…" : "Downloading…", true);
@@ -191,7 +220,7 @@ public final class AppController {
         service = runningService;
         List<Integer> jobs = new ArrayList<>(batch.selection);
         java.util.Map<Integer, Integer> formats = new java.util.HashMap<>(batch.qualities);
-        List<String> zipFiles = new ArrayList<>(batch.completed.values());
+        List<String> zipFiles = zipRequested ? batch.selectedFiles() : java.util.Collections.emptyList();
         worker.execute(() -> {
             File staging = new File(context.getCacheDir(), "downloads");
             List<String> errors = new ArrayList<>();
@@ -265,6 +294,7 @@ public final class AppController {
                     if (entry.getKey() >= 0) {
                         batch.selection.remove(entry.getKey());
                         batch.completed.put(entry.getKey(), batch.lastUri);
+                        batch.selectedOutputs.add(entry.getKey());
                     }
                 }
                 if (!zipRequested) batch.lastUri = currentUri();
@@ -319,7 +349,7 @@ public final class AppController {
         values.put(MediaStore.Downloads.DISPLAY_NAME, file.getName());
         if (cancelled.get()) throw new InterruptedException();
         values.put(MediaStore.Downloads.MIME_TYPE, mime);
-        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Perch");
+        values.put(MediaStore.Downloads.RELATIVE_PATH, OUTPUT_FOLDER);
         values.put(MediaStore.Downloads.IS_PENDING, 1);
         Uri uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (uri == null) throw new IOException("Cannot create download");
@@ -392,6 +422,59 @@ public final class AppController {
     public JSONArray history() {
         try { return new JSONArray(preferences.getString("history", "[]")); }
         catch (Exception e) { return new JSONArray(); }
+    }
+    // Only the exact persisted download may be deleted, never a picker input or a collection.
+    private boolean deleteOutput(JSONObject item) {
+        String value = item.optString("uri");
+        if (!value.matches("content://media/(external|external_primary)/downloads/[1-9][0-9]*")) return false;
+        Uri uri = Uri.parse(value);
+        String[] columns = {MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE,
+            MediaStore.Downloads.RELATIVE_PATH, MediaStore.Downloads.OWNER_PACKAGE_NAME,
+            MediaStore.Downloads.IS_PENDING, MediaStore.Downloads.MIME_TYPE};
+        try {
+            try (android.database.Cursor row = context.getContentResolver().query(uri, columns, null, null, null)) {
+                if (row == null) return false;
+                if (!row.moveToFirst()) return true; // Already removed outside Perch.
+                if (!item.optString("name").equals(row.getString(0)) || item.optLong("bytes") <= 0
+                        || item.optLong("bytes") != row.getLong(1)
+                        || !(OUTPUT_FOLDER.equals(row.getString(2)) || (OUTPUT_FOLDER + "/").equals(row.getString(2)))
+                        || !context.getPackageName().equals(row.getString(3)) || row.getInt(4) != 0
+                        || !item.optString("mime").equals(row.getString(5))) return false;
+            }
+            return context.getContentResolver().delete(uri, null, null) == 1;
+        } catch (RuntimeException denied) { return false; }
+    }
+    void deleteSaved(List<String> confirmed) {
+        if (busy || confirmed.isEmpty()) return;
+        java.util.Set<String> requested = new java.util.LinkedHashSet<>(confirmed);
+        busy = deleting = true;
+        deletionNotice = "";
+        changed();
+        worker.execute(() -> {
+            JSONArray old = history(), keep = new JSONArray();
+            java.util.Set<String> removed = new java.util.HashSet<>();
+            for (int i = 0; i < old.length(); i++) {
+                JSONObject item = old.optJSONObject(i);
+                if (item == null) { keep.put(old.opt(i)); continue; }
+                String uri = item.optString("uri");
+                if (requested.contains(uri) && !removed.contains(uri) && deleteOutput(item)) removed.add(uri);
+                if (!removed.contains(uri)) keep.put(item);
+            }
+            boolean recorded = removed.isEmpty() || preferences.edit().putString("history", keep.toString()).commit();
+            main.post(() -> {
+                for (Batch owner : new Batch[]{downloads, conversions}) {
+                    owner.completed.values().removeAll(removed);
+                    owner.selectedOutputs.retainAll(owner.completed.keySet());
+                    owner.savedSizes.keySet().removeAll(removed);
+                    if (removed.contains(owner.lastUri)) owner.lastUri = "";
+                }
+                busy = deleting = false;
+                int failed = requested.size() - removed.size();
+                if (!recorded) deletionNotice = "Could not save the updated history.";
+                else if (failed > 0) deletionNotice = "Could not delete " + failed + ". Check the files in Downloads.";
+                changed();
+            });
+        });
     }
     private void saveHistory(Uri uri, String name, String title, long bytes, String mime, boolean still) throws Exception {
         JSONArray next = new JSONArray();
