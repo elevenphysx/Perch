@@ -8,9 +8,11 @@
 
 你的表情包库存要变大了。
 
+**[下载安卓版APK](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Android.apk)** · **[下载Windows便携版ZIP](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Windows.zip)** · [版本说明](https://github.com/elevenphysx/Perch/releases/latest)
+
 推特上的 GIF 经常以 MP4 视频的形式播放。Perch 会把它们转回能循环播放的 `.gif` 文件。下次群里有人抛梗，你就能掏出那张恰到好处的表情包。
 
-支持 [Android 10 及以上](docs/build.md#android)（arm64 或 x86-64）和 [Windows x64](docs/build.md#windows)。
+Android 10及以上（arm64或x86-64）打开APK安装。Windows x64请先完整解压ZIP，再运行`App/Perch.exe`。
 
 ## 一次存好几张
 

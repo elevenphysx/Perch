@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from engine import Engine, Cancelled, UserError, validate_proxy, friendly_error, readable_duration, readable_size
 
-VERSION = "1.2.0-beta.1"
+VERSION = "1.2.0"
 
 STYLE = """
 * { font-family: 'Segoe UI'; font-size: 14px; color: #1c2220; }

@@ -8,9 +8,11 @@ English · [简体中文](README.zh-CN.md)
 
 Your meme folder is about to get a lot bigger.
 
+**[Download Android APK](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Android.apk)** · **[Download Windows ZIP](https://github.com/elevenphysx/Perch/releases/latest/download/Perch-Windows.zip)** · [Release notes](https://github.com/elevenphysx/Perch/releases/latest)
+
 Twitter often serves GIFs as MP4s. Perch turns them back into looping `.gif` files so you'll have the perfect reaction ready when you need it.
 
-Available for [Android 10+](docs/build.md#android) (arm64 or x86-64) and [Windows x64](docs/build.md#windows).
+On Android 10+ (arm64 or x86-64), open the APK to install. On Windows x64, extract the entire ZIP and open `App/Perch.exe`.
 
 ## Save a few at once
 
